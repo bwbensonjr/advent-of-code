@@ -1,5 +1,6 @@
 (import (scheme base)
-        (scheme file))
+        (scheme file)
+        (srfi 28))
 
 (define *largest-input* 1000000000)
 
@@ -7,6 +8,16 @@
 (define (file->string path)
   (call-with-input-file path
     (lambda (p) (read-string *largest-input* p))))
+
+;; Remove a newline as the last character of a string, if present
+(define (remove-trailing-newline str)
+  (let ((len (string-length str)))
+    (if (char=? (string-ref str (- len 1)) #\newline)
+        (substring str 0 (- len 1))
+        str)))
+
+(define (read-program path)
+  (remove-trailing-newline (file->string path)))
 
 ;; Return a hashtable that maps the characters
 ;; in the string to the character's 0-based index
@@ -25,10 +36,7 @@
 ;; Returns the number of steps to get from index `from`
 ;; to index `to` where indexes are 0..n-1.
 (define (steps from to n)
-  (let ((d (modulo (- to from) n)))
-    (if (= d 0)
-        n
-        d)))
+  (+ 1 (modulo (- to from 1) n)))
 
 (define (waypoint-distance from to indexes n)
   (let ((from-i (hash-table-ref indexes from))
@@ -39,32 +47,26 @@
   (let* ((pattern-n (string-length pattern))
          (indexes (make-string-index pattern))
          (program-n (string-length program)))
-    (let loop ((i 1)
+    (let loop ((i 0)
+               (from (string-ref pattern 0))
                (acc 0))
       (if (= i program-n)
           acc
-          (let ((from (string-ref pattern (- i 1)))
-                (to (string-ref pattern i)))
-            (display 
-            (loop (+ i 1)
-                  (+ acc (waypoint-distance from
-                                            to
-                                            indexes
-                                            pattern-n))))))))
+          (let* ((to (string-ref program i))
+                 (dist (waypoint-distance from
+                                          to
+                                          indexes
+                                          pattern-n)))
+            (loop (+ i 1) to (+ acc dist)))))))
 
 (define (log-total-distance program pattern description)
-  (display description)
-  (display ": ")
-  (write program)
-  (display " -> ")
-  (display (total-distance program pattern))
-  (newline))
+  (display (format "~a: ~s -> ~a~%"
+                   description
+                   program
+                   (total-distance program pattern))))
 
 (log-total-distance "obbvb" "roygbv" "Should be 16")
-(log-total-distance "roygbv" "roygbv" "Example 11")
-(log-total-distance "vbgyor" "roygbv" "Example 30")
-(log-total-distance "vvvvvv" "roygbv" "Example 35")
-
- 
-
-
+(log-total-distance "roygbv" "roygbv" "Should be 11")
+(log-total-distance "vbgyor" "roygbv" "Should be 30")
+(log-total-distance "vvvvvv" "roygbv" "Should be 35")
+(log-total-distance (read-program "data-program.txt") "roygbv" "Part 1")
