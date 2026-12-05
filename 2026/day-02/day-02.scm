@@ -1,6 +1,6 @@
 (import (scheme base)
         (scheme file)
-        (srfi 28))
+        (srfi 28))    ; format
 
 (define *largest-input* 1000000000)
 
