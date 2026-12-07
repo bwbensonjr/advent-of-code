@@ -1,4 +1,4 @@
-(import (scheme base)
+(import (emit base)
         (scheme file)
         (srfi 28))    ; format
 

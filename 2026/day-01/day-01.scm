@@ -1,4 +1,4 @@
-(import (scheme base)
+(import (emit base)
         (scheme write)
         (scheme file)
         (srfi 1)     ; take
