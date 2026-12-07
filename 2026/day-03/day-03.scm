@@ -109,7 +109,34 @@
           #f)
       #f))
 
+(define (num-squares-2 m width x y)
+  (let loop ((x2 (+ x 1)) (y2 y) (nsq 0))
+    (cond
+     ((= y2 width) nsq)
+     ((= x2 width) (loop (+ x 1) (+ y2 1) nsq))
+     (else (loop (+ x2 1)
+                 y2
+                 (if (map-tree-2? m width x y x2 y2)
+                     (+ nsq 1)
+                     nsq))))))
 
+(define (total-squares-2 m)
+  (let* ((width (map-width m))
+         (max-count (- width 1)))
+    (let loop ((x 0) (y 0) (nsq 0))
+      (cond
+       ((= y max-count) nsq)
+       ((= x max-count) (loop 0 (+ y 1) nsq))
+       (else (loop (+ x 1)
+                   y
+                   (+ nsq (num-squares-2 m width x y))))))))
 
-    
-  
+(define (log-square-counts-2 caption m)
+  (display (format "~a: ~a~%" caption (total-squares-2 m))))
+
+(for-each
+ (lambda (m m-count)
+   (log-square-counts-2 (format "Should be ~a" m-count) m))
+ *test-maps-2*
+ *test-map-counts-2*)
+(log-square-counts-2 "Part 2" *map*)
