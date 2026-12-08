@@ -74,3 +74,23 @@
 
 (define *patterns* (map string->list (read-lines "day-04-data.txt")))
 (printf "Total k: ~a~%" (total-k *patterns*))
+
+(define *test-pattern-string*
+  "rro??\n?g\n?g???\n??r?????\n??g?\n??\nyy?v?o\n???v\nb?g??\n?y??v?or\n????r?o\n??\n?????\n?r??v?r")
+
+(define (string->pattern str)
+  (remove (lambda (ch) (char=? ch #\newline))
+          (string->list str)))
+
+(define *largest-input* 1000000000)
+
+;; Read the contents of the file at `path` into a string.
+(define (file->string path)
+  (call-with-input-file path
+    (lambda (p) (read-string *largest-input* p))))
+
+(printf "Should be 16: ~a~%" (min-k (string->pattern *test-pattern-string*)))
+(printf "Part 2: ~a~%" (min-k (string->pattern (file->string "day-04-data.txt"))))
+
+
+
