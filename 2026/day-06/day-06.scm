@@ -40,6 +40,8 @@
             (hash-table-set! ht m (cons n m-ns))
             (loop (cdr pairs)))))))
 
+;; Rather than center-node, find the corners and the
+;; node taht is equidistant from all of the corners.
 (define (center-node pairs)
   (caar (list-sort (lambda (n m) (> (length n) (length m)))
                    pairs)))
