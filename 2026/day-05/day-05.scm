@@ -81,9 +81,26 @@
   (call-with-input-file path
     (lambda (p) (read-string *largest-input* p))))
 
-(printf "Part 1: ~a~%"
-        (sum-distinct
-         (map parse-button
-              (string-split (file->string "day-05-data.txt")
-                            " "))))
+(define *operator-data*
+  (map parse-button
+       (string-split (file->string "day-05-data.txt") " ")))
 
+(printf "Part 1: ~a~%" (sum-distinct *operator-data*))
+
+(define (search-space d ops nums)
+  (if (and (< d 10000)
+           (not (hash-table-ref/default nums d #f)))
+      (begin
+        (hash-table-set! nums d #t)
+        (for-each (lambda (op)
+                    (search-space (execute-op d op) ops nums))
+                  ops))))
+
+(define (reachable-sum ops)
+  (let ((nums (make-hash-table)))
+    (search-space 0 ops nums)
+    (apply + (hash-table-keys nums))))
+
+(printf "Part 2: ~a~%" (reachable-sum *operator-data*))
+
+        
