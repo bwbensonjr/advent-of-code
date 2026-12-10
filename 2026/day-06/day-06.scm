@@ -1,6 +1,7 @@
 (import (emit base)
+        (emit write) ; set-record-type-writer!
         (scheme file)
-        (srfi 1)     ; append-map
+        (srfi 1)     ; append-map, take
         (srfi 28)    ; format
         (srfi 132)   ; list-sort 
         (srfi 152))  ; string-split 
@@ -25,26 +26,121 @@
 
 (define *test-pairs* (append-map line->pairs *test-lines*))
 
-;; Compute the connectivity of each node in the graph
+(define-record-type graph
+  (raw-make-graph nodes)
+  graph?
+  (nodes graph-nodes set-graph-nodes!))
+
+(define (graph-node-list g)
+  (hash-table-values (graph-nodes g)))
+
+(define (graph-size g)
+  (length (hash-table-keys (graph-nodes g))))
+
+(define (graph-corner-center-dist g)
+  (let-values (((n m) (exact-integer-sqrt (graph-size g))))
+    (- n 1)))
+
+(define (make-empty-graph)
+  (raw-make-graph (make-hash-table)))
+
+(define-record-type node
+  (make-node name neighbors)
+  node?
+  (name node-name)
+  (neighbors node-neighbors set-node-neighbors!))
+
+(set-record-type-writer! (make-node 0 '())
+  (lambda (value port mode recur)
+    (display "#<node " port)
+    (recur (node-name value))
+    (display " " port)
+    (recur (node-neighbors value))
+    (display ">" port)))
+
+(define (node-num-neighbors node)
+  (length (node-neighbors node)))
+
+(define (graph-ensure-node g n)
+  (let ((nodes (graph-nodes g)))
+  (if (hash-table-contains? nodes n)
+      (hash-table-ref nodes n)
+      (let ((node (make-node n '())))
+        (hash-table-set! nodes n node)
+        node))))
+
+(define (graph-node g n)
+  (hash-table-ref (graph-nodes g) n))
+
+(define (add-neighbor! node m)
+  (set-node-neighbors! node (cons m (node-neighbors node))))
+
+(define (graph-add-neighbors g n m)
+  (let ((node-n (graph-ensure-node g n))
+        (node-m (graph-ensure-node g m)))
+    (add-neighbor! node-n m)
+    (add-neighbor! node-m n)))
+
+(define (graph-corners g)
+  (take (list-sort (lambda (n m)
+                     (< (node-num-neighbors n)
+                        (node-num-neighbors m)))
+                   (graph-node-list g))
+        4))
+
+;; Represent the graph as a hash table mapping the node number
+;; to a list of connected nodes (as numbers).
 (define (make-graph pairs)
-  (let ((ht (make-hash-table)))
+  (let ((g (make-empty-graph)))
     (let loop ((pairs pairs))
       (if (null? pairs)
-          (hash-table->alist ht)
+          g
           (let* ((p (car pairs))
                  (n (car p))
-                 (m (cdr p))
-                 (n-ms (hash-table-ref/default ht n '()))
-                 (m-ns (hash-table-ref/default ht m '())))
-            (hash-table-set! ht n (cons m n-ms))
-            (hash-table-set! ht m (cons n m-ns))
+                 (m (cdr p)))
+            (graph-add-neighbors g n m)
             (loop (cdr pairs)))))))
 
-;; Rather than center-node, find the corners and the
-;; node taht is equidistant from all of the corners.
-(define (center-node pairs)
-  (caar (list-sort (lambda (n m) (> (length n) (length m)))
-                   pairs)))
+;; Breadth-first search over G starting from each node in STARTS.
+;; Calls (VISIT node distance) exactly once for every reachable node,
+;; in order of increasing distance. Works level by level: FRONTIER
+;; holds the nodes at distance D, and NEXT collects distance D+1.
+(define (graph-bfs* g starts visit)
+  (let ((seen (make-hash-table)))
+    (for-each (lambda (node) (hash-table-set! seen (node-name node) #t))
+              starts)
+    (let loop ((frontier starts) (d 0))
+      (if (not (null? frontier))
+          (let ((next '()))
+            (for-each
+             (lambda (node)
+               (visit node d)
+               (for-each
+                (lambda (m)
+                  (if (not (hash-table-contains? seen m))
+                      (begin
+                        (hash-table-set! seen m #t)
+                        (set! next (cons (graph-node g m) next)))))
+                (node-neighbors node)))
+             frontier)
+            (loop next (+ d 1)))))))
+
+(define (graph-bfs g start visit)
+  (graph-bfs* g (list start) visit))
+
+(define (graph-distances g start)
+  (let ((dist (make-hash-table)))
+    (graph-bfs g start
+               (lambda (node d) (hash-table-set! dist (node-name node) d)))
+    dist))
+
+(define *test-graph* (make-graph *test-pairs*))
+
+(define (center-node g)
+  (let* ((center-dist (graph-corner-center-dist g))
+         (corners (graph-corners g))
+         (dists (map (lambda (n) (hash-table->alist (graph-distances g n))) corners)))
+    (caar (apply lset-intersection equal? dists))))
 
 (printf "Should be 6: ~a~%" (center-node (make-graph *test-pairs*)))
 
@@ -63,3 +159,4 @@
          (make-graph
           (append-map line->pairs
                       (read-lines "day-06-data.txt")))))
+
