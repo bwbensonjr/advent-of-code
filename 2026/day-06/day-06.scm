@@ -41,6 +41,10 @@
   (let-values (((n m) (exact-integer-sqrt (graph-size g))))
     (- n 1)))
 
+(define (graph-side-length g)
+  (let-values (((n m) (exact-integer-sqrt (graph-size g))))
+    n))
+
 (define (make-empty-graph)
   (raw-make-graph (make-hash-table)))
 
@@ -160,3 +164,34 @@
           (append-map line->pairs
                       (read-lines "day-06-data.txt")))))
 
+(define (shortest-distance-node nodes dists)
+  (caar (list-sort (lambda (a b) (< (cdr a) (cdr b)))
+                   (map (lambda (n)
+                          (cons n (hash-table-ref dists (node-name n))))
+                        nodes))))
+
+(define (compute-coordinates node side-length a-dists b-dists)
+  (let* ((name (node-name node))
+         (d-a (hash-table-ref a-dists name))
+         (d-b (hash-table-ref b-dists name))
+         (x (/ (+ (- d-a d-b) (- side-length 1)) 2))
+         (y (- d-a x)))
+    (cons x y)))
+
+(define (assign-coordinates g)
+  (let* ((corners (graph-corners g))
+         (a (car corners))
+         (others (cdr corners))
+         (a-dists (graph-distances g a))
+         (b (shortest-distance-node others a-dists))
+         (b-dists (graph-distances g b))
+         (coords (make-hash-table))
+         (side-length (graph-side-length g)))
+    (for-each
+     (lambda (n)
+       (hash-table-set! coords
+                        (node-name n)
+                        (compute-coordinates n side-length a-dists b-dists)))
+     (graph-node-list g))
+    coords))
+    
