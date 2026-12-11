@@ -40,3 +40,13 @@ So, in this example, the `SHOVEL` is at `_10185,13797_`.
 As he hands you the document from the inside of his hat, the Elf warns you to be careful; there are a lot of extra unrelated instructions in there for non-shovel things. _What are the coordinates of the `SHOVEL`?_
 
 To begin, [get your puzzle input](https://adventofcode.com/2026/day/7/input).
+
+## --- Part Two ---
+
+The Elves excitedly locate the shovel under a pile of excellent [metamorphic rocks](https://en.wikipedia.org/wiki/Metamorphic_rock)! Unfortunately, there's another problem.
+
+As an even further layer of security, the Elves _also_ don't actually know where the barrel of quantum uncertainty was buried.
+
+Fortunately, the Elf who gave you the instructions remembers one important detail: they buried it under a giant `X`.
+
+Check your location instructions again. _What are the coordinates of the `X`?_
