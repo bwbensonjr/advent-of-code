@@ -1,6 +1,5 @@
 (import (emit base)
         (emit write)  ; set-record-type-writer!
-        (scheme file) ; call-with-input-file
         (srfi 1)      ; append-map, take
         (srfi 28)     ; format
         (srfi 132)    ; list-sort 
