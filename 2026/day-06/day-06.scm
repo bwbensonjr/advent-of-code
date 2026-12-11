@@ -195,3 +195,10 @@
      (graph-node-list g))
     coords))
     
+(define *graph* (make-graph (append-map line->pairs (read-lines "day-06-data.txt"))))
+(define *coords* (assign-coordinates *graph*))
+(printf "1: ~a, 2: ~a, 3: ~a, 2026: ~a~%"
+        (hash-table-ref *coords* 1)
+        (hash-table-ref *coords* 2)
+        (hash-table-ref *coords* 3)
+        (hash-table-ref *coords* 2026))
